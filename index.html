@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Year — 365 day tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F3F0E7; --card:#FCFAF4; --ink:#16140E; --ink2:#57534608; 
+    --ink-2:#56524A; --ink-3:#8C8676; --line:#E4DECF;
+    --panel:#1A1912; --panel-2:#252318; --on-panel:#EFEAD9; --on-panel-2:#B5AF99;
+    --done:#1E6B4D; --done-soft:#D9EBE2; --done-line:#3E9772;
+    --milestone:#C5841B; --milestone-soft:#F4E6CC;
+    --cell-future:#E9E3D3; --cell-rest:#EFEAD9; --cell-rest-dot:#D6CEBC;
+    --cell-missed-bg:#EEE7D6; --cell-missed-line:#D8CDB6;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:'Inter',system-ui,sans-serif; background:var(--paper); color:var(--ink);
+    line-height:1.55; -webkit-font-smoothing:antialiased; padding:22px 18px 60px;
+  }
+  .wrap{max-width:920px;margin:0 auto}
+  .mono-num{font-family:'Space Grotesk',sans-serif;font-feature-settings:"tnum" 1;letter-spacing:-0.01em}
+
+  /* ---- masthead ---- */
+  .masthead{display:flex;justify-content:space-between;align-items:flex-end;
+    padding-bottom:14px;border-bottom:1.5px solid var(--ink);margin-bottom:22px;flex-wrap:wrap;gap:10px}
+  .brand{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:26px;
+    letter-spacing:-0.03em;line-height:1;text-transform:uppercase}
+  .brand small{display:block;font-family:'Inter';font-weight:500;font-size:11px;
+    letter-spacing:0.18em;color:var(--ink-3);text-transform:uppercase;margin-top:6px}
+  .range{text-align:right;font-size:11.5px;letter-spacing:0.04em;color:var(--ink-2);text-transform:uppercase;font-weight:500}
+  .range b{display:block;font-family:'Space Grotesk';font-size:13px;color:var(--ink);letter-spacing:0;font-weight:600}
+
+  /* ---- hero panel ---- */
+  .hero{background:var(--panel);color:var(--on-panel);border-radius:16px;padding:24px 26px;margin-bottom:18px}
+  .hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+  .day-count{display:flex;align-items:baseline;gap:10px}
+  .day-count .n{font-family:'Space Grotesk';font-weight:700;font-size:54px;line-height:0.9;letter-spacing:-0.03em}
+  .day-count .of{font-size:13px;color:var(--on-panel-2);font-weight:500;letter-spacing:0.04em}
+  .day-label{font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:var(--on-panel-2);margin-bottom:6px;font-weight:500}
+  .today-date{text-align:right}
+  .today-date .dow{font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:var(--on-panel-2);font-weight:500}
+  .today-date .d{font-family:'Space Grotesk';font-size:22px;font-weight:600;letter-spacing:-0.01em}
+  .yearbar{margin-top:20px}
+  .yearbar .track{height:6px;background:#33301F;border-radius:99px;overflow:hidden}
+  .yearbar .fill{height:100%;background:var(--done-line);border-radius:99px;transition:width .4s ease}
+  .yearbar .meta{display:flex;justify-content:space-between;font-size:11px;color:var(--on-panel-2);margin-top:7px;letter-spacing:0.03em}
+
+  /* today check-ins */
+  .checkins{margin-top:22px;border-top:1px solid #322F20;padding-top:18px}
+  .checkins h3{font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:var(--on-panel-2);font-weight:500;margin-bottom:12px}
+  .ci-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #2A2818}
+  .ci-row:last-child{border-bottom:none}
+  .ci-name{font-family:'Space Grotesk';font-weight:500;font-size:16.5px;display:flex;align-items:center;gap:11px}
+  .ci-sched{font-size:11px;color:var(--on-panel-2);letter-spacing:0.04em;font-weight:400;font-family:'Inter'}
+  .toggle{appearance:none;border:1.5px solid #4A4632;background:transparent;color:var(--on-panel-2);
+    width:108px;height:38px;border-radius:99px;font-family:'Space Grotesk';font-weight:600;font-size:13px;
+    letter-spacing:0.04em;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  .toggle:hover{border-color:var(--done-line);color:var(--on-panel)}
+  .toggle.done{background:var(--done);border-color:var(--done);color:#EAF6F0}
+  .toggle.rest{border-style:dashed;border-color:#3C3925;color:#6E6A54;cursor:default}
+  .toggle.rest:hover{border-color:#3C3925;color:#6E6A54}
+  .toggle .tick{width:14px;height:14px;display:none}
+  .toggle.done .tick{display:block}
+  .checkins .locked{font-size:12.5px;color:var(--on-panel-2);font-style:italic}
+
+  /* ---- stats strip ---- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .stat .k{font-size:10.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  .stat .v{font-family:'Space Grotesk';font-weight:700;font-size:30px;letter-spacing:-0.02em;margin-top:4px;line-height:1}
+  .stat .v small{font-size:14px;font-weight:500;color:var(--ink-3)}
+  .stat.flame .v{color:var(--milestone)}
+
+  /* ---- habit selector ---- */
+  .section-head{display:flex;justify-content:space-between;align-items:center;margin:0 2px 12px}
+  .section-head h2{font-family:'Space Grotesk';font-weight:600;font-size:15px;letter-spacing:0.02em}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 15px;
+    font-family:'Space Grotesk';font-weight:500;font-size:13.5px;cursor:pointer;transition:all .14s ease;
+    display:inline-flex;align-items:center;gap:8px;color:var(--ink-2)}
+  .chip:hover{border-color:var(--ink-3)}
+  .chip.active{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .chip .dot{width:8px;height:8px;border-radius:99px;background:var(--done)}
+  .chip.add{border-style:dashed;color:var(--ink-3);font-weight:600}
+  .chip.add:hover{color:var(--ink);border-color:var(--ink-3)}
+
+  /* add habit form */
+  .addform{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:20px;display:none}
+  .addform.open{display:block}
+  .addform label{display:block;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:7px}
+  .addform input[type=text]{width:100%;border:1px solid var(--line);background:var(--paper);border-radius:8px;
+    padding:11px 13px;font-family:'Space Grotesk';font-size:15px;font-weight:500;color:var(--ink);outline:none}
+  .addform input[type=text]:focus{border-color:var(--done-line);box-shadow:0 0 0 3px var(--done-soft)}
+  .sched-opts{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+  .sopt{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 13px;font-size:13px;
+    font-weight:500;cursor:pointer;font-family:'Inter';color:var(--ink-2);transition:all .14s}
+  .sopt:hover{border-color:var(--ink-3)}
+  .sopt.sel{background:var(--done);border-color:var(--done);color:#EAF6F0}
+  .daypick{display:flex;gap:6px;margin-top:14px}
+  .daypick.hidden{display:none}
+  .dbtn{width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--paper);
+    font-family:'Space Grotesk';font-weight:600;font-size:12px;cursor:pointer;color:var(--ink-2);transition:all .12s}
+  .dbtn.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .addform .actions{display:flex;gap:10px;margin-top:18px;align-items:center}
+  .btn{font-family:'Space Grotesk';font-weight:600;font-size:13.5px;border-radius:8px;padding:10px 20px;
+    cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--paper);transition:opacity .14s}
+  .btn:hover{opacity:.85}
+  .btn.ghost{background:transparent;color:var(--ink-2);border-color:var(--line)}
+  .btn.danger{background:transparent;color:#A33B2C;border-color:#E3C7C0;margin-left:auto}
+
+  /* ---- year grid ---- */
+  .gridcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 20px 16px}
+  .grid-scroll{overflow-x:auto;padding-bottom:4px}
+  .months{display:flex;margin-left:30px;height:16px;position:relative;font-size:10.5px;color:var(--ink-3);
+    font-weight:600;letter-spacing:0.06em;text-transform:uppercase;font-family:'Space Grotesk'}
+  .months span{position:absolute;top:0}
+  .gridbody{display:flex;align-items:flex-start}
+  .wdays{display:flex;flex-direction:column;gap:3px;margin-right:6px;width:24px;flex:none}
+  .wday{height:13px;font-size:9.5px;color:var(--ink-3);font-weight:500;display:flex;align-items:center;font-family:'Space Grotesk'}
+  .cols{display:flex;gap:3px}
+  .col{display:flex;flex-direction:column;gap:3px}
+  .cell{width:13px;height:13px;border-radius:3px;background:var(--cell-future);cursor:default;position:relative}
+  .cell.app{cursor:pointer}
+  .cell.missed{background:var(--cell-missed-bg);box-shadow:inset 0 0 0 1px var(--cell-missed-line)}
+  .cell.done{background:var(--done)}
+  .cell.done.streak{background:var(--done)}
+  .cell.rest{background:var(--cell-rest)}
+  .cell.rest::after{content:"";position:absolute;inset:0;margin:auto;width:3px;height:3px;border-radius:99px;background:var(--cell-rest-dot)}
+  .cell.pad{background:transparent;cursor:default}
+  .cell.today{box-shadow:0 0 0 2px var(--ink),0 0 0 3.5px var(--paper)}
+  .cell.today.missed{box-shadow:0 0 0 2px var(--ink),0 0 0 3.5px var(--paper),inset 0 0 0 1px var(--cell-missed-line)}
+  .cell.app:hover{outline:2px solid var(--done-line);outline-offset:1px}
+
+  .legend{display:flex;align-items:center;gap:16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);
+    font-size:11px;color:var(--ink-2);flex-wrap:wrap}
+  .legend .item{display:flex;align-items:center;gap:6px}
+  .legend .sw{width:12px;height:12px;border-radius:3px;flex:none}
+  .legend .sw.done{background:var(--done)}
+  .legend .sw.missed{background:var(--cell-missed-bg);box-shadow:inset 0 0 0 1px var(--cell-missed-line)}
+  .legend .sw.rest{background:var(--cell-rest);position:relative}
+  .legend .sw.rest::after{content:"";position:absolute;inset:0;margin:auto;width:3px;height:3px;border-radius:99px;background:var(--cell-rest-dot)}
+  .legend .sw.future{background:var(--cell-future)}
+  .legend .hint{margin-left:auto;color:var(--ink-3);font-style:italic}
+
+  .foot{text-align:center;margin-top:26px;font-size:11.5px;color:var(--ink-3);letter-spacing:0.04em}
+  .foot b{color:var(--ink-2);font-weight:600}
+  .backup{margin-top:14px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  .backup button{background:none;border:none;font-family:'Inter';font-size:11.5px;color:var(--ink-3);
+    font-weight:600;letter-spacing:0.04em;cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+    text-decoration-color:var(--line);padding:0;transition:color .14s}
+  .backup button:hover{color:var(--ink)}
+  .backup .sep{color:var(--line)}
+  .backup-note{flex-basis:100%;color:var(--done);font-weight:500;font-size:11px;letter-spacing:0.03em;margin-top:4px;min-height:14px;font-style:italic}
+
+  /* ---- momentum ---- */
+  .momentum{display:flex;align-items:center;gap:18px;background:var(--panel);color:var(--on-panel);
+    border-radius:14px;padding:16px 20px;margin-bottom:14px}
+  .mscore{--p:0;position:relative;width:66px;height:66px;border-radius:50%;flex:none;
+    background:conic-gradient(var(--done-line) calc(var(--p)*1%), #34311F 0)}
+  .mscore::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--panel)}
+  .mscore b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:'Space Grotesk';font-weight:700;font-size:19px;z-index:1;color:var(--on-panel)}
+  .momentum .mtxt{flex:1}
+  .momentum .mlabel{font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--on-panel-2);font-weight:500}
+  .momentum .mbig{font-family:'Space Grotesk';font-weight:700;font-size:22px;letter-spacing:-0.01em;margin:1px 0 2px}
+  .momentum .msub{font-size:12px;color:var(--on-panel-2);line-height:1.4}
+
+  /* ---- never miss twice alert ---- */
+  .alertbox{background:#FBF0E2;border:1px solid #ECD6B0;border-radius:12px;padding:13px 16px;margin-bottom:14px;
+    display:flex;gap:12px;align-items:flex-start}
+  .alertbox.broken{background:#FBEBE7;border-color:#EDC9BE}
+  .alertbox .ai{flex:none;width:22px;height:22px;color:var(--milestone);margin-top:1px}
+  .alertbox.broken .ai{color:#B5482F}
+  .alertbox h4{font-family:'Space Grotesk';font-size:14px;font-weight:600;color:#85530F;margin-bottom:2px}
+  .alertbox.broken h4{color:#9B3A26}
+  .alertbox p{font-size:12.5px;color:#7A6A4C;line-height:1.45}
+  .alertbox.broken p{color:#85594C}
+  .alertbox b{font-weight:600}
+
+  /* ---- milestones ---- */
+  .milestones{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-4px 2px 20px}
+  .mbadge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;
+    padding:5px 12px 5px 9px;font-family:'Space Grotesk';font-weight:600;font-size:12.5px;color:var(--ink-3);background:var(--card)}
+  .mbadge .ic{width:13px;height:13px;flex:none;opacity:.5}
+  .mbadge.earned{background:var(--milestone-soft);border-color:#E8CF9B;color:#8A5A12}
+  .mbadge.earned .ic{opacity:1;color:var(--milestone)}
+  .mbadge.next{border-color:var(--done-line);color:var(--done)}
+  .mbadge.next .ic{opacity:1;color:var(--done)}
+  .mnote{font-size:11.5px;color:var(--ink-3);font-style:italic;margin-left:2px}
+
+  /* ---- weekly review ---- */
+  .review{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:18px}
+  .review.due{border-color:var(--milestone);box-shadow:0 0 0 3px var(--milestone-soft)}
+  .rev-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px;flex-wrap:wrap}
+  .rev-head h2{font-family:'Space Grotesk';font-weight:600;font-size:15px;display:flex;align-items:center;gap:9px}
+  .due-badge{background:var(--milestone);color:#fff;font-family:'Inter';font-size:10px;font-weight:600;
+    letter-spacing:0.1em;text-transform:uppercase;padding:3px 9px;border-radius:99px}
+  .wk-nav{display:flex;align-items:center;gap:4px}
+  .wk-nav button{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:var(--paper);
+    cursor:pointer;color:var(--ink-2);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1}
+  .wk-nav button:hover{border-color:var(--ink-3)}
+  .wk-nav button:disabled{opacity:.35;cursor:default}
+  .wk-label{font-size:12px;color:var(--ink-2);font-weight:500;min-width:120px;text-align:center;font-family:'Space Grotesk'}
+  .rev-prompt{font-size:12.5px;color:var(--ink-3);margin-bottom:14px}
+  .rev-field{margin-top:12px}
+  .rev-field label{display:block;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:7px}
+  .rev-field label .dotg{width:7px;height:7px;border-radius:99px;background:var(--done)}
+  .rev-field label .dota{width:7px;height:7px;border-radius:99px;background:var(--milestone)}
+  .rev-field textarea{width:100%;min-height:50px;border:1px solid var(--line);background:var(--paper);border-radius:8px;
+    padding:10px 12px;font-family:'Inter';font-size:14px;color:var(--ink);resize:vertical;outline:none;line-height:1.5}
+  .rev-field textarea:focus{border-color:var(--done-line);box-shadow:0 0 0 3px var(--done-soft)}
+  .rev-saved{font-size:11px;color:var(--done);font-style:italic;margin-top:10px;min-height:13px;font-weight:500}
+
+  /* ---- day editor popover ---- */
+  .cell.has-note::before{content:"";position:absolute;top:1px;right:1px;width:4px;height:4px;border-radius:99px;
+    background:var(--milestone);z-index:2}
+  .dayed-back{position:fixed;inset:0;background:rgba(22,20,14,.4);display:none;z-index:60;
+    align-items:center;justify-content:center;padding:20px}
+  .dayed-back.open{display:flex}
+  .dayed{background:var(--card);border-radius:16px;padding:22px;max-width:350px;width:100%;border:1px solid var(--line);position:relative}
+  .dayed .x{position:absolute;top:14px;right:14px;width:28px;height:28px;border:none;background:none;cursor:pointer;
+    color:var(--ink-3);font-size:20px;line-height:1;border-radius:6px}
+  .dayed .x:hover{background:var(--paper);color:var(--ink)}
+  .dayed .de-date{font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  .dayed .de-h{font-family:'Space Grotesk';font-weight:600;font-size:20px;margin-top:3px}
+  .dayed .de-sched{font-size:12px;color:var(--ink-3);margin-top:2px}
+  .de-states{display:flex;gap:8px;margin:16px 0}
+  .de-states button{flex:1;border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:11px;
+    font-family:'Space Grotesk';font-weight:600;font-size:13.5px;cursor:pointer;color:var(--ink-2);transition:all .14s;
+    display:flex;align-items:center;justify-content:center;gap:7px}
+  .de-states button .di{width:15px;height:15px}
+  .de-states button.sel.done{background:var(--done);border-color:var(--done);color:#EAF6F0}
+  .de-states button.sel.skip{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .de-note label{display:block;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:7px}
+  .de-note textarea{width:100%;min-height:60px;border:1px solid var(--line);background:var(--paper);border-radius:9px;
+    padding:11px 13px;font-family:'Inter';font-size:14px;color:var(--ink);resize:vertical;outline:none;line-height:1.5}
+  .de-note textarea:focus{border-color:var(--done-line);box-shadow:0 0 0 3px var(--done-soft)}
+  .de-save{margin-top:16px;width:100%;font-family:'Space Grotesk';font-weight:600;font-size:14px;border-radius:9px;
+    padding:11px;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}
+  .de-save:hover{opacity:.88}
+
+  .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--paper);font-size:11px;
+    font-family:'Space Grotesk';font-weight:500;padding:5px 9px;border-radius:6px;opacity:0;transition:opacity .1s;
+    z-index:50;white-space:nowrap;transform:translate(-50%,-130%)}
+  .tip.show{opacity:1}
+
+  @media(max-width:560px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .day-count .n{font-size:44px}
+    .hero{padding:20px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="brand">The Year<small>Show up · don't break the chain</small></div>
+    <div class="range">Your 365<b id="rangeText">Jul 2026 — Jun 2027</b></div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="day-label">Day of your year</div>
+        <div class="day-count"><span class="n mono-num" id="dayNum">1</span><span class="of mono-num">/ 365</span></div>
+      </div>
+      <div class="today-date">
+        <div class="dow" id="todayDow">Wednesday</div>
+        <div class="d mono-num" id="todayD">1 Jul 2026</div>
+      </div>
+    </div>
+    <div class="yearbar">
+      <div class="track"><div class="fill" id="yearFill" style="width:0%"></div></div>
+      <div class="meta"><span id="yearPct">0% through the year</span><span id="daysLeft">365 days to go</span></div>
+    </div>
+    <div class="checkins">
+      <h3 id="checkinTitle">Today's check-in</h3>
+      <div id="checkinList"></div>
+    </div>
+  </div>
+
+  <div class="momentum" id="momentum" style="display:none">
+    <div class="mscore" id="mscore"><b id="mscoreNum">0</b></div>
+    <div class="mtxt">
+      <div class="mlabel">Overall momentum</div>
+      <div class="mbig" id="mbig">Not started</div>
+      <div class="msub" id="msub">Your form across every habit, last 14 days.</div>
+    </div>
+  </div>
+
+  <div id="alerts"></div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="milestones" id="milestones"></div>
+
+  <div class="section-head"><h2>Your habits</h2></div>
+  <div class="chips" id="chips"></div>
+
+  <div class="addform" id="addform">
+    <label>Habit name</label>
+    <input type="text" id="habitName" placeholder="e.g. Read 20 pages" maxlength="40" autocomplete="off">
+    <label style="margin-top:18px">How often?</label>
+    <div class="sched-opts" id="schedOpts">
+      <div class="sopt" data-sched="daily">Every day</div>
+      <div class="sopt sel" data-sched="restsun">Mon–Sat · rest Sunday</div>
+      <div class="sopt" data-sched="weekdays">Weekdays only</div>
+      <div class="sopt" data-sched="custom">Custom days</div>
+    </div>
+    <div class="daypick hidden" id="dayPick"></div>
+    <div class="actions">
+      <button class="btn" id="saveHabit">Add habit</button>
+      <button class="btn ghost" id="cancelHabit">Cancel</button>
+      <button class="btn danger" id="deleteHabit" style="display:none">Delete this habit</button>
+    </div>
+  </div>
+
+  <div class="gridcard">
+    <div class="grid-scroll">
+      <div class="months" id="months"></div>
+      <div class="gridbody">
+        <div class="wdays" id="wdays"></div>
+        <div class="cols" id="cols"></div>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="item"><span class="sw done"></span>Showed up</div>
+      <div class="item"><span class="sw missed"></span>Missed</div>
+      <div class="item"><span class="sw rest"></span>Rest day</div>
+      <div class="item"><span class="sw future"></span>Ahead</div>
+      <span class="hint">Tap any past day to fill it in</span>
+    </div>
+  </div>
+
+  <div class="review" id="review">
+    <div class="rev-head">
+      <h2><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Weekly review<span class="due-badge" id="dueBadge" style="display:none">Due today</span></h2>
+      <div class="wk-nav">
+        <button id="wkPrev" aria-label="Previous week">&#8249;</button>
+        <span class="wk-label" id="wkLabel">This week</span>
+        <button id="wkNext" aria-label="Next week">&#8250;</button>
+      </div>
+    </div>
+    <div class="rev-prompt">Two minutes every Sunday. This is the habit that keeps the other habits honest.</div>
+    <div class="rev-field">
+      <label><span class="dotg"></span>What worked this week?</label>
+      <textarea id="revWorked" placeholder="Wins, what felt easy, what to keep doing…"></textarea>
+    </div>
+    <div class="rev-field">
+      <label><span class="dota"></span>What will you fix next week?</label>
+      <textarea id="revFix" placeholder="What slipped, and the one change that’d help…"></textarea>
+    </div>
+    <div class="rev-saved" id="revSaved"></div>
+  </div>
+
+    <div class="backup">
+      <button id="exportBtn">Export backup</button>
+      <span class="sep">·</span>
+      <button id="importBtn">Restore from file</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none">
+      <div class="backup-note" id="backupNote"></div>
+    </div>
+  </div>
+</div>
+<div class="dayed-back" id="dayedBack">
+  <div class="dayed">
+    <button class="x" id="dayedClose" aria-label="Close">&times;</button>
+    <div class="de-date" id="deDate">Day</div>
+    <div class="de-h" id="deHabit">Habit</div>
+    <div class="de-sched" id="deSched"></div>
+    <div class="de-states">
+      <button id="deDone" class="done"><svg class="di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Showed up</button>
+      <button id="deSkip" class="skip">Missed it</button>
+    </div>
+    <div class="de-note">
+      <label>Note <span style="text-transform:none;font-weight:400;color:var(--ink-3)">(optional)</span></label>
+      <textarea id="deNote" placeholder="Why you crushed it — or why you didn’t…"></textarea>
+    </div>
+    <button class="de-save" id="deSave">Save</button>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+(function(){
+  "use strict";
+  const START = new Date(2026,6,1);      // 1 Jul 2026
+  const END   = new Date(2027,5,30);     // 30 Jun 2027
+  const KEY   = "the-year-tracker-v1";
+  const DOWFULL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const DLET=["M","T","W","T","F","S","S"]; // Mon..Sun
+
+  // ---- build day list ----
+  const DAYS=[]; { let d=new Date(START); while(d<=END){DAYS.push(new Date(d)); d.setDate(d.getDate()+1);} }
+  const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const monIdx = d => (d.getDay()+6)%7; // Mon=0 .. Sun=6
+  const idxOf = {}; DAYS.forEach((d,i)=>idxOf[iso(d)]=i);
+
+  // active "today": real today clamped into the year (so it works before/after the window too)
+  function activeDate(){
+    const now=new Date(); now.setHours(0,0,0,0);
+    if(now<START) return new Date(START);
+    if(now>END) return new Date(END);
+    return now;
+  }
+
+  const SCHEDULES={
+    daily:{label:"Every day", days:[0,1,2,3,4,5,6]},
+    restsun:{label:"Mon–Sat · rest Sun", days:[1,2,3,4,5,6]},
+    weekdays:{label:"Weekdays", days:[1,2,3,4,5]},
+  };
+
+  // ---- state ----
+  let state={ habits:[], done:{}, notes:{}, reviews:{}, sel:null };
+  function defaults(){
+    return { habits:[
+      {id:"h_gym", name:"Gym", days:[1,2,3,4,5,6]},
+      {id:"h_wake", name:"Wake up early", days:[0,1,2,3,4,5,6]},
+    ], done:{}, notes:{}, reviews:{}, sel:"h_gym" };
+  }
+  function normalize(s){
+    s.habits=s.habits||[]; s.done=s.done||{}; s.notes=s.notes||{}; s.reviews=s.reviews||{};
+    if(!s.sel && s.habits[0]) s.sel=s.habits[0].id;
+    return s;
+  }
+  const doneKey=(hid,is)=>hid+"|"+is;
+
+  // ---- storage: window.storage inside Claude, localStorage when hosted elsewhere ----
+  const hasCloud = (typeof window!=="undefined" && window.storage && typeof window.storage.get==="function");
+  async function rawGet(){
+    if(hasCloud){ try{ const r=await window.storage.get(KEY); return (r&&r.value)?r.value:null; }catch(e){ return null; } }
+    try{ return localStorage.getItem(KEY); }catch(e){ return null; }
+  }
+  async function rawSet(v){
+    if(hasCloud){ try{ await window.storage.set(KEY, v, false); return; }catch(e){} }
+    try{ localStorage.setItem(KEY, v); }catch(e){}
+  }
+  async function load(){
+    try{ const v=await rawGet(); if(v){ const s=JSON.parse(v); if(s&&s.habits) return normalize(s); } }catch(e){}
+    return defaults();
+  }
+  let saveTimer=null;
+  function save(){
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>{ rawSet(JSON.stringify(state)); },150);
+  }
+
+  // ---- habit helpers ----
+  const habit = id => state.habits.find(h=>h.id===id);
+  function schedLabel(h){
+    const set=new Set(h.days);
+    for(const k in SCHEDULES){ const s=SCHEDULES[k]; if(s.days.length===h.days.length && s.days.every(d=>set.has(d))) return s.label; }
+    const names=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    return h.days.slice().sort().map(d=>names[d]).join(" ");
+  }
+  const applies=(h,d)=>h.days.includes(d.getDay());
+  const isDone=(h,is)=>!!state.done[doneKey(h.id,is)];
+
+  function stats(h){
+    const act=activeDate(), actIso=iso(act), actIdx=idxOf[actIso];
+    let elapsedApp=0, doneApp=0, best=0, run=0;
+    for(let i=0;i<DAYS.length;i++){
+      const d=DAYS[i]; if(!applies(h,d)) continue;
+      const past = i<=actIdx;
+      const dn = isDone(h,iso(d));
+      if(past){ elapsedApp++; if(dn) doneApp++; }
+      if(dn){ run++; if(run>best) best=run; } else { run=0; }
+    }
+    // current streak: walk back from active day; today not-yet-done is grace (doesn't break)
+    let cur=0, started=false;
+    for(let i=actIdx;i>=0;i--){
+      const d=DAYS[i]; if(!applies(h,d)) continue;
+      const dn=isDone(h,iso(d));
+      if(!started && i===actIdx && !dn){ continue; } // grace for today
+      started=true;
+      if(dn) cur++; else break;
+    }
+    const pct = elapsedApp? Math.round(doneApp/elapsedApp*100):0;
+    return {cur,best,doneApp,pct,elapsedApp};
+  }
+
+  // overall momentum: completion across ALL habits over the last 14 days
+  function momentum(){
+    if(!state.habits.length) return {score:0,label:"Not started",sub:"Add a habit to start tracking your form."};
+    const actIdx=idxOf[iso(activeDate())];
+    let app=0, dn=0;
+    state.habits.forEach(h=>{
+      for(let i=Math.max(0,actIdx-13);i<=actIdx;i++){
+        const d=DAYS[i]; if(!applies(h,d)) continue;
+        app++; if(isDone(h,iso(d))) dn++;
+      }
+    });
+    const score = app? Math.round(dn/app*100):0;
+    let label,sub;
+    if(app===0){ label="Not started"; sub="Your year begins soon \u2014 the chain starts on day one."; }
+    else if(score>=85){ label="On fire"; sub="You\u2019re showing up almost every time. Keep it boring, keep it going."; }
+    else if(score>=65){ label="Strong"; sub="Solid form. A couple more sessions and you\u2019re elite."; }
+    else if(score>=40){ label="Building"; sub="Momentum\u2019s forming. Protect your streaks this week."; }
+    else if(score>0){ label="Slipping"; sub="Don\u2019t spiral \u2014 just win today. One day resets everything."; }
+    else { label="Cold start"; sub="Nothing logged yet. Mark one habit done to break the ice."; }
+    return {score,label,sub};
+  }
+
+  // never-miss-twice: look at applicable days strictly before today
+  function riskFor(h){
+    const actIdx=idxOf[iso(activeDate())];
+    const past=[];
+    for(let i=0;i<actIdx;i++){ if(applies(h,DAYS[i])) past.push(i); }
+    if(!past.length) return null;
+    if(isDone(h,iso(DAYS[past[past.length-1]]))) return null; // last session done = safe
+    let missed=0;
+    for(let j=past.length-1;j>=0;j--){ if(!isDone(h,iso(DAYS[past[j]]))) missed++; else break; }
+    return {missed};
+  }
+
+  const MILESTONES=[7,30,100,365];
+  function weekStart(d){ const x=new Date(d); const wd=(x.getDay()+6)%7; x.setDate(x.getDate()-wd); x.setHours(0,0,0,0); return x; }
+
+  // ---- rendering ----
+  const $=id=>document.getElementById(id);
+
+  function renderHero(){
+    const act=activeDate(), actIdx=idxOf[iso(act)];
+    $("dayNum").textContent = actIdx+1;
+    $("todayDow").textContent = DOWFULL[act.getDay()];
+    $("todayD").textContent = act.getDate()+" "+MON[act.getMonth()]+" "+act.getFullYear();
+    const pct = Math.round((actIdx+1)/DAYS.length*100);
+    $("yearFill").style.width = pct+"%";
+    $("yearPct").textContent = pct+"% through the year";
+    const left = DAYS.length-(actIdx+1);
+    $("daysLeft").textContent = left>0 ? left+" days to go" : "final day";
+    renderCheckins(act);
+  }
+
+  function renderCheckins(act){
+    const list=$("checkinList"); list.innerHTML="";
+    const actIso=iso(act);
+    const realNow=new Date(); realNow.setHours(0,0,0,0);
+    if(realNow<START){
+      $("checkinTitle").textContent="Starts 1 July 2026";
+      list.innerHTML='<div class="locked">Your year kicks off on day one. Set up your habits below — they\u2019ll be ready and waiting.</div>';
+      // still allow checking day one
+    } else {
+      $("checkinTitle").textContent="Today's check-in";
+    }
+    if(!state.habits.length){
+      list.innerHTML='<div class="locked">No habits yet. Add one below to begin.</div>'; return;
+    }
+    state.habits.forEach(h=>{
+      const row=document.createElement("div"); row.className="ci-row";
+      const left=document.createElement("div"); left.className="ci-name";
+      left.innerHTML='<span>'+escapeHtml(h.name)+'</span><span class="ci-sched">'+schedLabel(h)+'</span>';
+      const btn=document.createElement("button"); btn.className="toggle";
+      if(!applies(h,act)){
+        btn.classList.add("rest"); btn.textContent="Rest day";
+      } else {
+        const dn=isDone(h,actIso);
+        if(dn){ btn.classList.add("done"); btn.innerHTML='<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Done'; }
+        else { btn.textContent="Mark done"; }
+        btn.onclick=()=>{ toggle(h.id, actIso); };
+      }
+      row.appendChild(left); row.appendChild(btn); list.appendChild(row);
+    });
+  }
+
+  function renderStats(){
+    const h=habit(state.sel)||state.habits[0];
+    const box=$("stats");
+    if(!h){ box.innerHTML=""; return; }
+    const s=stats(h);
+    box.innerHTML=
+      stat("Current streak", s.cur, s.cur===1?"day":"days", true)+
+      stat("Best streak", s.best, s.best===1?"day":"days", false)+
+      stat("Days shown up", s.doneApp, "of "+s.elapsedApp, false)+
+      stat("Consistency", s.pct, "%", false);
+  }
+  function stat(k,v,suf,flame){
+    return '<div class="stat'+(flame?' flame':'')+'"><div class="k">'+k+'</div>'+
+      '<div class="v mono-num">'+v+' <small>'+suf+'</small></div></div>';
+  }
+
+  function renderMomentum(){
+    const m=momentum(); const el=$("momentum");
+    el.style.display="flex";
+    $("mscore").style.setProperty("--p", m.score);
+    $("mscoreNum").textContent=m.score;
+    $("mbig").textContent=m.label;
+    $("msub").textContent=m.sub;
+  }
+
+  function renderAlerts(){
+    const box=$("alerts"); box.innerHTML="";
+    const atRisk=[], broken=[];
+    state.habits.forEach(h=>{ const r=riskFor(h); if(!r) return; if(r.missed>=2) broken.push(h.name); else atRisk.push(h.name); });
+    if(broken.length){
+      box.innerHTML+='<div class="alertbox broken">'+warnIcon()+
+        '<div><h4>Chain broken \u2014 restart today</h4><p><b>'+broken.map(escapeHtml).join(", ")+
+        '</b> missed two sessions in a row. No guilt. The only fix is to show up today and start a fresh streak.</p></div></div>';
+    }
+    if(atRisk.length){
+      box.innerHTML+='<div class="alertbox">'+warnIcon()+
+        '<div><h4>Don\u2019t miss twice</h4><p>You missed your last session for <b>'+atRisk.map(escapeHtml).join(", ")+
+        '</b>. Missing once is an accident. Miss again and it becomes a pattern \u2014 get it in today.</p></div></div>';
+    }
+  }
+  function warnIcon(){ return '<svg class="ai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'; }
+
+  function renderMilestones(){
+    const h=habit(state.sel)||state.habits[0]; const box=$("milestones");
+    if(!h){ box.innerHTML=""; return; }
+    const s=stats(h);
+    let html="";
+    const nextT=MILESTONES.find(t=>s.best<t);
+    MILESTONES.forEach(t=>{
+      const earned=s.best>=t; const isNext=(t===nextT);
+      html+='<span class="mbadge'+(earned?' earned':(isNext?' next':''))+'">'+starIcon()+t+'-day</span>';
+    });
+    if(nextT){ const need=nextT-s.cur; html+='<span class="mnote">'+(need>0?need+' more day'+(need===1?"":"s")+' of your current streak to unlock '+nextT+'-day':'next milestone within reach')+'</span>'; }
+    else { html+='<span class="mnote">every milestone unlocked \u2014 you\u2019re in rare company</span>'; }
+    box.innerHTML=html;
+  }
+  function starIcon(){ return '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7.4L12 17.3 5.7 21.4 8 14 2 9.4h7.6z"/></svg>'; }
+
+  function renderChips(){
+    const c=$("chips"); c.innerHTML="";
+    state.habits.forEach(h=>{
+      const el=document.createElement("div");
+      el.className="chip"+(h.id===state.sel?" active":"");
+      el.innerHTML='<span class="dot"></span>'+escapeHtml(h.name);
+      el.onclick=()=>{ state.sel=h.id; save(); renderChips(); renderStats(); renderGrid(); };
+      c.appendChild(el);
+    });
+    const add=document.createElement("div");
+    add.className="chip add"; add.textContent="+ Add habit";
+    add.onclick=openAdd;
+    c.appendChild(add);
+  }
+
+  function renderGrid(){
+    const h=habit(state.sel)||state.habits[0];
+    const cols=$("cols"), months=$("months"), wd=$("wdays");
+    cols.innerHTML=""; months.innerHTML=""; wd.innerHTML="";
+    if(!h){ return; }
+    DLET.forEach((l,i)=>{ const e=document.createElement("div"); e.className="wday"; e.textContent=(i%2===0)?l:""; wd.appendChild(e); });
+
+    const act=activeDate(), actIdx=idxOf[iso(act)];
+    // build weeks (Monday based)
+    const weeks=[]; let cur=[]; const pad=monIdx(DAYS[0]);
+    for(let p=0;p<pad;p++) cur.push(null);
+    DAYS.forEach(d=>{ cur.push(d); if(monIdx(d)===6){ weeks.push(cur); cur=[]; } });
+    if(cur.length){ while(cur.length<7) cur.push(null); weeks.push(cur); }
+
+    const CW=16; // column width incl gap
+    let lastMonth=-1;
+    weeks.forEach((wk,wi)=>{
+      const col=document.createElement("div"); col.className="col";
+      // month label: first real day in column
+      const firstReal=wk.find(x=>x);
+      if(firstReal && firstReal.getMonth()!==lastMonth && firstReal.getDate()<=14){
+        const sp=document.createElement("span"); sp.textContent=MON[firstReal.getMonth()];
+        sp.style.left=(wi*CW)+"px"; months.appendChild(sp); lastMonth=firstReal.getMonth();
+      }
+      wk.forEach(d=>{
+        const cell=document.createElement("div"); cell.className="cell";
+        if(!d){ cell.classList.add("pad"); col.appendChild(cell); return; }
+        const di=idxOf[iso(d)]; const is=iso(d);
+        const app=applies(h,d); const future=di>actIdx; const dn=isDone(h,is);
+        if(!app){ cell.classList.add("rest"); }
+        else if(future){ /* default future */ }
+        else if(dn){ cell.classList.add("done","app"); }
+        else { cell.classList.add("missed","app"); }
+        if(app && !future) cell.classList.add("app");
+        if(state.notes[doneKey(h.id,is)]) cell.classList.add("has-note");
+        if(di===actIdx) cell.classList.add("today");
+        cell.dataset.is=is; cell.dataset.app=app?1:0; cell.dataset.future=future?1:0;
+        cell.onmouseenter=e=>showTip(e,d,h,app,future,dn);
+        cell.onmouseleave=hideTip;
+        if(app && !future){ cell.onclick=()=>{ hideTip(); openDayEditor(h,d); }; }
+        col.appendChild(cell);
+      });
+      cols.appendChild(col);
+    });
+  }
+
+  // ---- tooltip ----
+  const tip=$("tip");
+  function showTip(e,d,h,app,future,dn){
+    let txt=d.getDate()+" "+MON[d.getMonth()];
+    if(!app) txt+=" · rest"; else if(future) txt+=" · ahead"; else txt+= dn?" · done":" · missed";
+    if(state.notes[doneKey(h.id,iso(d))]) txt+=" · noted";
+    tip.textContent=txt; tip.classList.add("show");
+    const r=e.target.getBoundingClientRect();
+    tip.style.left=(r.left+r.width/2)+"px"; tip.style.top=(r.top)+"px";
+  }
+  function hideTip(){ tip.classList.remove("show"); }
+
+  // ---- actions ----
+  function toggle(hid,is){
+    const k=doneKey(hid,is);
+    if(state.done[k]) delete state.done[k]; else state.done[k]=1;
+    save(); renderHero(); renderMomentum(); renderAlerts(); renderStats(); renderMilestones(); renderGrid();
+  }
+
+  function escapeHtml(s){ return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+  // ---- add / edit habit form ----
+  let editingId=null, pendingDays=[1,2,3,4,5,6], pendingSched="restsun";
+  function openAdd(){
+    editingId=null; pendingSched="restsun"; pendingDays=[1,2,3,4,5,6];
+    $("habitName").value=""; $("deleteHabit").style.display="none";
+    $("saveHabit").textContent="Add habit";
+    syncSchedUI(); buildDayPick();
+    $("addform").classList.add("open"); $("habitName").focus();
+    $("addform").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  function closeAdd(){ $("addform").classList.remove("open"); }
+
+  function syncSchedUI(){
+    document.querySelectorAll(".sopt").forEach(o=>o.classList.toggle("sel",o.dataset.sched===pendingSched));
+    $("dayPick").classList.toggle("hidden", pendingSched!=="custom");
+  }
+  function buildDayPick(){
+    const dp=$("dayPick"); dp.innerHTML="";
+    // show Mon..Sun order
+    [1,2,3,4,5,6,0].forEach(dow=>{
+      const b=document.createElement("div"); b.className="dbtn"+(pendingDays.includes(dow)?" on":"");
+      b.textContent=DLET[(dow+6)%7];
+      b.onclick=()=>{ if(pendingDays.includes(dow)) pendingDays=pendingDays.filter(x=>x!==dow); else pendingDays.push(dow); buildDayPick(); };
+      dp.appendChild(b);
+    });
+  }
+  document.querySelectorAll(".sopt").forEach(o=>{
+    o.onclick=()=>{ pendingSched=o.dataset.sched;
+      if(pendingSched!=="custom"){ pendingDays=SCHEDULES[pendingSched].days.slice(); }
+      else if(!pendingDays.length){ pendingDays=[1,2,3,4,5,6]; }
+      syncSchedUI(); buildDayPick();
+    };
+  });
+  $("saveHabit").onclick=()=>{
+    const name=$("habitName").value.trim();
+    if(!name){ $("habitName").focus(); return; }
+    let days = pendingSched==="custom" ? pendingDays.slice().sort() : SCHEDULES[pendingSched].days.slice();
+    if(!days.length) days=[0,1,2,3,4,5,6];
+    if(editingId){
+      const h=habit(editingId); h.name=name; h.days=days;
+    } else {
+      const id="h_"+Date.now().toString(36);
+      state.habits.push({id,name,days}); state.sel=id;
+    }
+    save(); closeAdd(); renderAll();
+  };
+  $("cancelHabit").onclick=closeAdd;
+  $("deleteHabit").onclick=()=>{
+    if(!editingId) return;
+    state.habits=state.habits.filter(h=>h.id!==editingId);
+    Object.keys(state.done).forEach(k=>{ if(k.startsWith(editingId+"|")) delete state.done[k]; });
+    Object.keys(state.notes).forEach(k=>{ if(k.startsWith(editingId+"|")) delete state.notes[k]; });
+    if(state.sel===editingId) state.sel=state.habits[0]?state.habits[0].id:null;
+    save(); closeAdd(); renderAll();
+  };
+  // edit on double-click of active chip handled via long-press alt: add edit affordance
+  $("chips").addEventListener("dblclick",e=>{
+    const chip=e.target.closest(".chip"); if(!chip||chip.classList.contains("add")) return;
+    const h=habit(state.sel); if(!h) return;
+    editingId=h.id; $("habitName").value=h.name;
+    // infer sched
+    const set=new Set(h.days); let matched="custom";
+    for(const k in SCHEDULES){ const s=SCHEDULES[k]; if(s.days.length===h.days.length&&s.days.every(d=>set.has(d))){matched=k;break;} }
+    pendingSched=matched; pendingDays=h.days.slice();
+    $("saveHabit").textContent="Save changes"; $("deleteHabit").style.display="inline-block";
+    syncSchedUI(); buildDayPick(); $("addform").classList.add("open");
+    $("addform").scrollIntoView({behavior:"smooth",block:"center"});
+  });
+
+  function renderAll(){ renderHero(); renderMomentum(); renderAlerts(); renderStats(); renderMilestones(); renderChips(); renderGrid(); renderReview(); }
+
+  // ---- day editor popover ----
+  let deCtx=null; // {hid, is, dnState}
+  function openDayEditor(h, d){
+    const is=iso(d);
+    deCtx={ hid:h.id, is, done:isDone(h,is) };
+    $("deDate").textContent=DOWFULL[d.getDay()]+" \u00b7 "+d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear();
+    $("deHabit").textContent=h.name;
+    $("deSched").textContent=schedLabel(h);
+    $("deNote").value=state.notes[doneKey(h.id,is)]||"";
+    paintDeStates();
+    $("dayedBack").classList.add("open");
+  }
+  function paintDeStates(){
+    $("deDone").classList.toggle("sel", deCtx.done===true);
+    $("deSkip").classList.toggle("sel", deCtx.done===false);
+  }
+  function closeDayEditor(){ $("dayedBack").classList.remove("open"); deCtx=null; }
+  $("deDone").onclick=()=>{ if(!deCtx)return; deCtx.done=true; paintDeStates(); };
+  $("deSkip").onclick=()=>{ if(!deCtx)return; deCtx.done=false; paintDeStates(); };
+  $("deSave").onclick=()=>{
+    if(!deCtx) return;
+    const dk=doneKey(deCtx.hid, deCtx.is);
+    if(deCtx.done===true) state.done[dk]=1; else delete state.done[dk];
+    const note=$("deNote").value.trim();
+    if(note) state.notes[dk]=note; else delete state.notes[dk];
+    save(); closeDayEditor(); renderHero(); renderMomentum(); renderAlerts(); renderStats(); renderMilestones(); renderGrid();
+  };
+  $("dayedClose").onclick=closeDayEditor;
+  $("dayedBack").onclick=e=>{ if(e.target===$("dayedBack")) closeDayEditor(); };
+
+  // ---- weekly review ----
+  let reviewWeek=null; // Date (Monday)
+  const wkKey=d=>iso(d);
+  function clampWeek(d){ const lo=weekStart(START), hi=weekStart(END);
+    if(d<lo) return new Date(lo); if(d>hi) return new Date(hi); return d; }
+  function renderReview(){
+    if(!reviewWeek) reviewWeek=weekStart(activeDate());
+    reviewWeek=clampWeek(reviewWeek);
+    const ws=reviewWeek, we=new Date(ws); we.setDate(we.getDate()+6);
+    const sameMonth=ws.getMonth()===we.getMonth();
+    const lbl = ws.getDate()+(sameMonth?"":" "+MON[ws.getMonth()])+" \u2013 "+we.getDate()+" "+MON[we.getMonth()];
+    const thisWeek = weekStart(activeDate()).getTime()===ws.getTime();
+    $("wkLabel").textContent = thisWeek ? "This week" : lbl;
+    const key=wkKey(ws); const rv=state.reviews[key]||{};
+    $("revWorked").value=rv.worked||""; $("revFix").value=rv.fix||"";
+    // due: it's Sunday of the current week and review is empty
+    const isSunday=activeDate().getDay()===0;
+    const empty=!(rv.worked||rv.fix);
+    const due = thisWeek && isSunday && empty;
+    $("review").classList.toggle("due", due);
+    $("dueBadge").style.display = due ? "inline-block" : "none";
+    $("wkPrev").disabled = ws.getTime()<=weekStart(START).getTime();
+    $("wkNext").disabled = ws.getTime()>=weekStart(END).getTime();
+    $("revSaved").textContent="";
+  }
+  function saveReview(){
+    const key=wkKey(reviewWeek);
+    const worked=$("revWorked").value.trim(), fix=$("revFix").value.trim();
+    if(worked||fix) state.reviews[key]={worked,fix}; else delete state.reviews[key];
+    save(); $("revSaved").textContent="Saved \u2713";
+    setTimeout(()=>{ if($("revSaved").textContent==="Saved \u2713") $("revSaved").textContent=""; },2000);
+    $("dueBadge").style.display="none"; $("review").classList.remove("due");
+  }
+  let revTimer=null;
+  function onRevInput(){ clearTimeout(revTimer); revTimer=setTimeout(saveReview,500); }
+  $("revWorked").addEventListener("input",onRevInput);
+  $("revFix").addEventListener("input",onRevInput);
+  $("wkPrev").onclick=()=>{ reviewWeek=new Date(reviewWeek); reviewWeek.setDate(reviewWeek.getDate()-7); renderReview(); };
+  $("wkNext").onclick=()=>{ reviewWeek=new Date(reviewWeek); reviewWeek.setDate(reviewWeek.getDate()+7); renderReview(); };
+
+  // ---- backup: export / restore ----
+  function flash(msg){ const n=$("backupNote"); n.textContent=msg; setTimeout(()=>{ if(n.textContent===msg) n.textContent=""; },3500); }
+  $("exportBtn").onclick=()=>{
+    const payload={ app:"the-year-tracker", version:1, exported:new Date().toISOString(), data:state };
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob); const a=document.createElement("a");
+    const stamp=new Date().toISOString().slice(0,10);
+    a.href=url; a.download="the-year-backup-"+stamp+".json"; a.click();
+    URL.revokeObjectURL(url); flash("Backup downloaded \u2713 keep it somewhere safe");
+  };
+  $("importBtn").onclick=()=>$("importFile").click();
+  $("importFile").onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      try{
+        const obj=JSON.parse(r.result);
+        const d=obj && obj.data ? obj.data : obj;
+        if(!d || !Array.isArray(d.habits)) throw 0;
+        state=normalize({ habits:d.habits, done:d.done||{}, notes:d.notes||{}, reviews:d.reviews||{}, sel:d.sel||(d.habits[0]&&d.habits[0].id)||null });
+        reviewWeek=null;
+        save(); renderAll(); flash("Restored \u2713 your progress is back");
+      }catch(err){ flash("Couldn\u2019t read that file \u2014 use a backup exported here"); }
+      $("importFile").value="";
+    };
+    r.readAsText(f);
+  };
+
+  // ---- init ----
+  (async function init(){
+    state=await load();
+    if(!state.sel && state.habits[0]) state.sel=state.habits[0].id;
+    renderAll();
+  })();
+})();
+</script>
+</body>
+</html>
